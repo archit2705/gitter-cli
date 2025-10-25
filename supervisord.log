@@ -1,0 +1,15 @@
+2025-10-15 09:27:31,553 CRIT Supervisor is running as root.  Privileges were not dropped because no user is specified in the config file.  If you intend to run as root, you can set user=root in the config file to avoid this message.
+2025-10-15 09:27:31,556 INFO supervisord started with pid 1
+2025-10-15 09:27:32,558 INFO spawned: 'be-app' with pid 7
+2025-10-15 09:27:32,560 INFO spawned: 'nginx' with pid 8
+2025-10-15 09:27:32,561 INFO spawned: 'websocket-server' with pid 9
+2025-10-15 09:27:32,563 INFO exited: be-app (exit status 127; not expected)
+2025-10-15 09:27:33,573 INFO spawned: 'be-app' with pid 30
+2025-10-15 09:27:33,574 INFO success: nginx entered RUNNING state, process has stayed up for > than 1 seconds (startsecs)
+2025-10-15 09:27:33,574 INFO success: websocket-server entered RUNNING state, process has stayed up for > than 1 seconds (startsecs)
+2025-10-15 09:27:33,611 INFO exited: be-app (exit status 127; not expected)
+2025-10-15 09:27:35,615 INFO spawned: 'be-app' with pid 41
+2025-10-15 09:27:35,619 INFO exited: be-app (exit status 127; not expected)
+2025-10-15 09:27:38,624 INFO spawned: 'be-app' with pid 42
+2025-10-15 09:27:38,629 INFO exited: be-app (exit status 127; not expected)
+2025-10-15 09:27:38,629 INFO gave up: be-app entered FATAL state, too many start retries too quickly
