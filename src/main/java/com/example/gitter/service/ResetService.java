@@ -1,7 +1,6 @@
 package com.example.gitter.service;
 
 import com.example.gitter.model.Commit;
-import com.example.gitter.repository.CommitRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -23,7 +22,7 @@ public class ResetService {
     private CommitService commitService;
     
     @Autowired
-    private CommitRepository commitRepository;
+    private CheckoutService checkoutService;
     
     private static final Pattern HEAD_PATTERN = Pattern.compile("HEAD~([0-9]+)");
     
@@ -61,7 +60,10 @@ public class ResetService {
         
         // Update branch to point to the target commit
         branchService.updateBranchCommit(currentBranch, targetCommitHash);
-        
+
+        // restore files from the target commit
+        checkoutService.restoreFilesFromCommit(targetCommitHash);
+
         System.out.println("Reset branch '" + currentBranch + "' to commit '" + targetCommitHash + "' (HEAD~" + steps + ")");
     }
     

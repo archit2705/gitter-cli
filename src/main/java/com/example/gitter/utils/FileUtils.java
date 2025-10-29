@@ -26,8 +26,8 @@ public class FileUtils {
         Files.walkFileTree(currentDir, new SimpleFileVisitor<Path>() {
             @Override
             public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
-                // Skip .gitter directory
-                if (!file.toString().contains(GITTER_DIR)) {
+                // Skip files in excluded directories
+                if (!isExcludedPath(file)) {
                     allFiles.add(file);
                 }
                 return FileVisitResult.CONTINUE;
@@ -35,8 +35,8 @@ public class FileUtils {
 
             @Override
             public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
-                // Skip .gitter directory
-                if (dir.getFileName().toString().equals(GITTER_DIR)) {
+                // Skip excluded directories and their subdirectories
+                if (isExcludedDirectory(dir)) {
                     return FileVisitResult.SKIP_SUBTREE;
                 }
                 return FileVisitResult.CONTINUE;
@@ -44,6 +44,61 @@ public class FileUtils {
         });
         
         return allFiles;
+    }
+
+    /**
+     * Checks if a path should be excluded from tracking
+     * 
+     * @param path The path to check
+     * @return true if the path should be excluded, false otherwise
+     */
+    public static boolean isExcludedPath(Path path) {
+        String pathStr = path.toString();
+        return pathStr.contains(GITTER_DIR) || 
+               pathStr.contains("/target/") || 
+               pathStr.contains("\\target\\") ||
+               isHiddenPath(path);
+    }
+
+    /**
+     * Checks if a directory should be excluded from tracking
+     * 
+     * @param dir The directory to check
+     * @return true if the directory should be excluded, false otherwise
+     */
+    public static boolean isExcludedDirectory(Path dir) {
+        if (dir.getFileName() == null) {
+            return false;
+        }
+        
+        String dirName = dir.getFileName().toString();
+        return dirName.equals(GITTER_DIR) || 
+               dirName.equals("target") || 
+               isHiddenDirectory(dir);
+    }
+
+    /**
+     * Checks if a path is hidden (starts with .)
+     * 
+     * @param path The path to check
+     * @return true if the path is hidden, false otherwise
+     */
+    public static boolean isHiddenPath(Path path) {
+        Path fileName = path.getFileName();
+        if (fileName == null) {
+            return false;
+        }
+        return fileName.toString().startsWith(".");
+    }
+
+    /**
+     * Checks if a directory is hidden (starts with .)
+     * 
+     * @param dir The directory to check
+     * @return true if the directory is hidden, false otherwise
+     */
+    public static boolean isHiddenDirectory(Path dir) {
+        return isHiddenPath(dir);
     }
 
     /**

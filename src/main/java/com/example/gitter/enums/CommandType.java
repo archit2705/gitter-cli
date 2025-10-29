@@ -12,7 +12,8 @@ public enum CommandType {
     ADD("add", new AddCommand()),
     COMMIT("commit", new CommitCommand()),
     STATUS("status", new StatusCommand()),
-    LOG("log", new LogCommand());
+    LOG("log", new LogCommand()),
+    CHECKOUT("checkout", new CheckoutCommand());
 
     private final String commandName;
     private final GitterCommand command;

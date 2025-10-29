@@ -165,4 +165,17 @@ public class StagingService {
             throw new Exception("Failed to process file " + file + ": " + e.getMessage(), e);
         }
     }
+    
+    /**
+     * Clears the staging area (removes all staged files)
+     * 
+     * @throws Exception if clearing fails
+     */
+    public void clearStaging() throws Exception {
+        try {
+            stagingRepository.saveToStaging(new ArrayList<>());
+        } catch (IOException e) {
+            throw new Exception("Failed to clear staging area: " + e.getMessage(), e);
+        }
+    }
 }

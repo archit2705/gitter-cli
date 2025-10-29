@@ -47,7 +47,12 @@ public class CommitService {
             throw new IllegalArgumentException("Commit message is mandatory");
         }
 
-        // Fetch staged files from staging service
+        // If commitAll is true, stage all files first
+        if (commitAll) {
+            stagingService.stageAllFiles();
+        }
+
+        // Fetch staged files from staging service (after potentially staging all files)
         List<StagedFile> stagedFiles = stagingService.fetchFromIndex();
 
         // If commitAll is false, check if staged files exist
@@ -56,12 +61,6 @@ public class CommitService {
                 throw new IllegalStateException("No staged files found. Use commitAll=true to commit empty changes or stage files first.");
             }
         }
-        // If commitAll is true, stage all files first
-        if (commitAll) {
-            stagingService.stageAllFiles();
-        }
-        
-        
 
         // Get current branch from HEAD
         String currentBranch = headService.getCurrentBranch();
@@ -84,15 +83,18 @@ public class CommitService {
                 .author(HARDCODED_AUTHOR)
                 .build();
 
-        // Save commit via repository
-        commitRepository.save(commit);
-
-        // Update branch with new commit hash
+        // Save commit via repository and get the computed hash
         String newCommitHash = HashUtils.computeSHA256(JsonUtils.toJsonBytes(commit));
-        // Save commit via repository
+        commit.setHash(newCommitHash);
         commitRepository.save(commit);
-
-        branchService.updateBranchCommit(currentBranch, newCommitHash);
+        
+        try {
+            // Update branch with the correct commit hash
+            branchService.updateBranchCommit(currentBranch, newCommitHash);
+        } finally {
+            // Always clear the staging area, even if commit fails
+            stagingService.clearStaging();
+        }
     }
     
     /**
@@ -164,5 +166,16 @@ public class CommitService {
         if (parentHash != null && !parentHash.trim().isEmpty()) {
             traverseCommitsRecursively(parentHash.trim(), allCommits, visitedHashes);
         }
+    }
+    
+    /**
+     * Gets a commit by its hash
+     * 
+     * @param hash The commit hash
+     * @return Commit object if found, null otherwise
+     * @throws IOException if loading fails
+     */
+    public Commit getCommitByHash(String hash) throws IOException {
+        return commitRepository.load(hash);
     }
 }

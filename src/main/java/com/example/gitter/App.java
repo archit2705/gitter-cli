@@ -24,6 +24,9 @@ public class App implements CommandLineRunner{
     
     @Autowired
     private LogCommand logCommand;
+    
+    @Autowired
+    private CheckoutCommand checkoutCommand;
     public static void main(String[] args) {
         SpringApplication.run(App.class, args);
     }
@@ -51,8 +54,8 @@ public class App implements CommandLineRunner{
         try {
             // Execute the resolved command using Spring-managed instances
             GitterCommand command = getCommandInstance(commandType);
-            String[] commandArgs = new String[args.length - 1];
-            System.arraycopy(args, 1, commandArgs, 0, args.length - 1);
+            String[] commandArgs = new String[args.length - 2];
+            System.arraycopy(args, 2, commandArgs, 0, args.length - 2);
             command.execute(commandArgs);
         } catch (Exception e) {
             System.out.println("Error executing command: " + e.getMessage());
@@ -75,6 +78,8 @@ public class App implements CommandLineRunner{
                 return statusCommand;
             case LOG:
                 return logCommand;
+            case CHECKOUT:
+                return checkoutCommand;
             default:
                 throw new IllegalArgumentException("Unknown command type: " + commandType);
         }
@@ -102,6 +107,8 @@ public class App implements CommandLineRunner{
                 return "Show the current state of the working directory";
             case LOG:
                 return "Display commit history";
+            case CHECKOUT:
+                return "Switch to a branch or create a new branch";
             default:
                 return "No description available";
         }

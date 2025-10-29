@@ -1,0 +1,198 @@
+@startuml Commit Sequence Diagram
+actor User
+participant "App.java" as App
+participant "CommitCommand" as CC
+participant "CommitService" as CS
+participant "StagingService" as SS
+participant "BranchService" as BS
+participant "CommitRepository" as CR
+
+User -> App: gitter commit -m "message"
+App -> CC: execute(args)
+CC -> CC: parse args (-m, -a flags)
+CC -> SS: fetchFromIndex()
+SS -> CR: getStaging()
+CR --> SS: List<StagedFile>
+SS --> CC: stagedFiles
+
+CC -> CS: commit(commitAll, message)
+CS -> SS: fetchFromIndex()
+SS --> CS: List<StagedFile>
+CS -> BS: getBranchCommit()
+BS --> CS: parentCommitHash
+CS -> CR: save(commit)
+CR --> CS: hash
+CS -> BS: updateBranchCommit(hash)
+BS -> CR: updateBranchCommit()
+CS -> SS: clearStaging()
+SS -> CR: saveToStaging([])
+
+CS --> CC: commit hash
+CC --> App: success
+App --> User: "Commit created successfully"
+@enduml
+
+@startuml Reset Sequence Diagram
+actor User
+participant "App.java" as App
+participant "ResetCommand" as RC
+participant "ResetService" as RS
+participant "CommitService" as CS
+participant "BranchService" as BS
+participant "HeadService" as HS
+participant "CheckoutService" as COS
+
+User -> App: gitter reset HEAD~1
+App -> RC: execute(args)
+RC -> RC: parse args[0] = "HEAD~1"
+RC -> RS: reset(headReference)
+
+RS -> RS: parse HEAD~<int> pattern
+RS -> HS: getCurrentBranch()
+HS --> RS: currentBranch
+RS -> CS: getAllCommitsForBranch()
+CS --> RS: List<Commit>
+RS -> RS: findTargetCommit(steps)
+RS --> RS: targetCommitHash
+
+RS -> BS: updateBranchCommit(targetHash)
+BS --> RS: success
+RS -> COS: restoreFilesFromCommit(targetHash)
+COS -> COS: load(commit)
+COS -> COS: restore each StagedFile
+COS --> RS: files restored
+
+RS --> RC: success
+RC --> App: empty output
+App --> User: files restored to target commit
+@enduml
+
+@startuml Checkout Sequence Diagram
+actor User
+participant "App.java" as App
+participant "CheckoutCommand" as COC
+participant "CheckoutService" as COS
+participant "BranchService" as BS
+participant "HeadService" as HS
+participant "CommitRepository" as CR
+participant "BlobService" as BLB
+
+User -> App: gitter checkout -b feature
+App -> COC: execute(args)
+COC -> COC: parse args[0] = "-b"
+COC -> COS: checkoutNewBranch(branchName)
+
+COS -> HS: getCurrentBranch()
+HS --> COS: currentBranch
+COS -> BS: getBranchCommit(currentBranch)
+BS --> COS: currentCommitHash
+COS -> BS: save(newBranch, currentCommitHash)
+BS --> COS: branch created
+COS -> HS: setCurrentBranch(newBranch)
+HS --> COS: HEAD updated
+COS --> COC: success
+COC --> App: "Switched to new branch 'feature'"
+App --> User: output message
+
+User -> App: gitter checkout main
+App -> COC: execute(args)
+COC -> COC: parse args[0] = "main"
+COC -> COS: checkoutBranch(branchName)
+
+COS -> BS: branchExists(branchName)
+BS --> COS: true
+COS -> BS: getBranchCommit(branchName)
+BS --> COS: commitHash
+COS -> COS: restoreFilesFromCommit(commitHash)
+COS -> CR: load(commitHash)
+CR --> COS: Commit
+COS -> BLB: getBlobContent() for each file
+BLB --> COS: file content
+COS -> COS: writeFile() for each file
+COS --> COC: files restored
+COC --> App: "Switched to branch 'main'"
+App --> User: output message
+@enduml
+
+@startuml Status Sequence Diagram
+actor User
+participant "App.java" as App
+participant "StatusCommand" as STC
+participant "StatusService" as STS
+participant "StagingRepository" as SR
+participant "HeadService" as HS
+participant "BranchService" as BS
+participant "CommitService" as CS
+participant "FileUtils" as FU
+
+User -> App: gitter status
+App -> STC: execute(args)
+STC -> STS: getRepositoryStatus()
+
+STS -> FU: getAllWorkingFiles()
+FU --> STS: Set<Path> workingFiles
+STS -> SR: getStaging()
+SR --> STS: List<StagedFile>
+
+STS -> HS: getCurrentBranch()
+HS --> STS: currentBranch
+STS -> BS: getBranchCommit(currentBranch)
+BS --> STS: latestCommitHash
+STS -> CS: getCommitByHash(latestCommitHash)
+CS --> STS: Commit lastCommit
+STS -> STS: getLastCommitFiles() → Map
+
+STS -> STS: categorize files
+loop for each working file
+    STS -> STS: compare with staged files
+    STS -> STS: compare with last commit
+    STS -> STS: categorize as:
+    - untracked
+    - changes not staged
+    - changes to be committed
+end
+
+STS --> STC: StatusResult
+STC -> STC: display results
+
+alt working tree is clean
+    STC --> User: "nothing to commit, working tree clean"
+else has changes
+    STC --> User: list of changes by category
+end
+@enduml
+
+@startuml Add Sequence Diagram
+actor User
+participant "App.java" as App
+participant "AddCommand" as AC
+participant "StagingService" as SS
+participant "StagingRepository" as SR
+participant "FileUtils" as FU
+participant "BlobService" as BLB
+
+User -> App: gitter add file.txt
+App -> AC: execute(args)
+AC -> AC: resolveTargetFiles(args)
+AC -> FU: getAllWorkingFiles()
+FU --> AC: Set<Path>
+AC -> AC: process each file from args
+
+AC -> SS: stageFiles(filePaths)
+SS -> SR: loadAsMap()
+SR --> SS: Map<String, StagedFile>
+
+loop for each file
+    SS -> SS: processFile(file)
+    SS -> BLB: save(blobHash, content)
+    BLB --> SS: success
+    SS -> SS: create StagedFile object
+end
+
+SS -> SR: saveToStaging(allStagedFiles)
+SR --> SS: saved
+SS --> AC: stagedCount
+AC --> App: "Added X file(s) to staging"
+App --> User: output message
+@enduml
+

@@ -1,6 +1,5 @@
 package com.example.gitter.service;
 
-import com.example.gitter.model.Branch;
 import com.example.gitter.model.Commit;
 import com.example.gitter.model.StagedFile;
 import com.example.gitter.repository.CommitRepository;
@@ -107,7 +106,7 @@ public class CheckoutService {
      * @param commitHash The commit hash to restore from
      * @throws IOException if restoration fails
      */
-    private void restoreFilesFromCommit(String commitHash) throws IOException {
+    public void restoreFilesFromCommit(String commitHash) throws IOException {
         // Load commit
         Commit commit = commitRepository.load(commitHash);
         if (commit == null) {
@@ -115,8 +114,10 @@ public class CheckoutService {
         }
         
         // Restore each file from the commit
-        for (StagedFile stagedFile : commit.getFiles()) {
-            restoreFile(stagedFile);
+        if (commit.getFiles() != null) {
+            for (StagedFile stagedFile : commit.getFiles()) {
+                restoreFile(stagedFile);
+            }
         }
     }
     

@@ -18,20 +18,20 @@ public class CheckoutCommand implements GitterCommand {
 
     @Override
     public void execute(String[] args) throws Exception {
-        if (args.length < 2) {
+        if (args.length < 1) {
             throw new IllegalArgumentException("Usage: gitter checkout <branch-name> or gitter checkout -b <new-branch-name>");
         }
 
         // Check if -b flag is present
-        if (args[1].equals("-b")) {
-            if (args.length < 3) {
+        if (args[0].equals("-b")) {
+            if (args.length < 2) {
                 throw new IllegalArgumentException("Usage: gitter checkout -b <new-branch-name>");
             }
             
-            String newBranchName = args[2];
+            String newBranchName = args[1];
             checkoutService.checkoutNewBranch(newBranchName);
         } else {
-            String branchName = args[1];
+            String branchName = args[0];
             checkoutService.checkoutBranch(branchName);
         }
     }

@@ -19,6 +19,7 @@ public class CommitRepository {
      * Saves a commit to the repository
      * 
      * @param commit The commit to save
+     * @return The computed hash of the commit
      * @throws IOException if saving fails
      * @throws Exception if hashing fails
      */
@@ -30,12 +31,9 @@ public class CommitRepository {
         
         // Convert commit to JSON bytes
         byte[] content = JsonUtils.toJsonBytes(commit);
-        
-        // Generate hash for the commit content
-        String hash = HashUtils.computeSHA256(content);
-        
+
         // Save commit with hash as filename
-        Path commitFile = COMMITS_DIR.resolve(hash);
+        Path commitFile = COMMITS_DIR.resolve(commit.getHash());
         Files.write(commitFile, content);
     }
     
